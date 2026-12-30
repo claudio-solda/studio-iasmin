@@ -64,9 +64,9 @@ const item=a=>card(`${br(a.data)} ${hm(a.ini)} - ${esc(a.nome)}`,`${esc(a.servic
 
 function tela(){
  if(!dono){m.innerHTML=(cfg.promos.length?'<h2>Promoções</h2>'+cfg.promos.map(p=>card(esc(p),'')).join(''):'')+'<h2>Agende seu horário</h2>'+form();return ligaForm()}
- if(!logado){m.innerHTML='<h2>Entrar</h2><form id="l"><input name="e" type="email" placeholder="E-mail" required><input name="p" type="password" placeholder="Senha" required><button class="b">Entrar</button></form>';
+ if(!logado){$('#n').style.display='none';m.innerHTML='<h2>Entrar</h2><form id="l"><input name="e" type="email" placeholder="E-mail" required><input name="p" type="password" placeholder="Senha" required><button class="b">Entrar</button></form>';
   $('#l').onsubmit=e=>{e.preventDefault();firebase.auth().signInWithEmailAndPassword(e.target.e.value,e.target.p.value).catch(()=>alert('E-mail ou senha incorretos.'))};return}
- $('#n').hidden=false;$('#n').innerHTML=['Agenda','Novo','Clientes','Financeiro','Promoções','Ajustes'].map(x=>`<button class="${x===aba?'on':''}" onclick="aba='${x}';tela()">${x}</button>`).join('');
+ $('#n').hidden=false;$('#n').style.display='';$('#n').innerHTML=['Agenda','Novo','Clientes','Financeiro','Promoções','Ajustes'].map(x=>`<button class="${x===aba?'on':''}" onclick="aba='${x}';tela()">${x}</button>`).join('');
  const ord=[...ags].sort((a,b)=>(a.data+hm(a.ini)).localeCompare(b.data+hm(b.ini)));
  if(aba==='Agenda'){const pend=ord.filter(a=>a.status==='pendente'),d=ord.filter(a=>a.data===dia&&a.status!=='pendente'),mes=ord.filter(a=>a.status==='feito'&&a.data.startsWith(hoje().slice(0,7)));
   m.innerHTML=(pend.length?'<h2>Pedidos novos</h2>'+pend.map(item).join(''):'')+`<h2>Agenda</h2><input type="date" value="${dia}" onchange="dia=this.value;tela()">${d.map(item).join('')||'<p>Nenhum horário neste dia.</p>'}<p><b>Recebido no mês: ${rs(mes.reduce((s,a)=>s+a.preco,0))}</b></p>`}
@@ -82,7 +82,7 @@ function tela(){
  if(aba==='Ajustes'){const url=location.href.split('#')[0];
   m.innerHTML=`<h2>Link das clientes</h2><p>${esc(url)}</p>${link(zap('','Agende seu horário: '+url),'Enviar link')}
   <h2>Meu WhatsApp e horário</h2><input id="z" value="${esc(cfg.zap)}" placeholder="WhatsApp com DDD">Abre (hora)<input id="ab" type="number" value="${cfg.abre}">Fecha (hora)<input id="fe" type="number" value="${cfg.fecha}">
-  <h2>Chave Pix</h2><input id="px" value="${esc(pix)}" maxlength="100"><h2>Serviços (preço e minutos)</h2>${cfg.servicos.map((s,i)=>`<b>${esc(s.n)}</b><div class="row"><div><input type="number" id="v${i}" value="${s.p}"></div><div><input type="number" id="t${i}" value="${s.d}"></div></div>`).join('')}${bt('Salvar ajustes','ajustes()')}`}
+  <h2>Chave Pix</h2><input id="px" value="${esc(pix)}" maxlength="100"><h2>Serviços (preço e minutos)</h2>${cfg.servicos.map((s,i)=>`<b>${esc(s.n)}</b><div class="row"><div><input type="number" id="v${i}" value="${s.p}"></div><div><input type="number" id="t${i}" value="${s.d}"></div></div>`).join('')}${bt('Salvar ajustes','ajustes()')}${FIREBASE?'<h2>Conta</h2>'+bt('Sair','sair()','g'):''}`}
 }
 function addPromo(){const v=$('#p').value.trim();if(v){cfg.promos.push(v);salvaCfg().then(tela)}}
 function barras(titulo,dados,fmt){const max=Math.max(1,...dados.map(d=>d[1]));
@@ -92,6 +92,7 @@ function financeiro(){const f=ags.filter(a=>a.status==='feito'),mes=hoje().slice
  const meses=[5,4,3,2,1,0].map(i=>{const d=new Date(Date.UTC(y,mm-1-i,1)).toISOString().slice(0,7);return [d.slice(5)+'/'+d.slice(0,4),soma(f.filter(a=>a.data.startsWith(d)))]});
  const serv={};doMes.forEach(a=>serv[a.servico]=(serv[a.servico]||0)+1);
  return barras('Faturamento por mês',meses,rs)+barras('Pagamentos deste mês',['Pix','Dinheiro','Cartão'].map(p=>[p,soma(doMes.filter(a=>a.pag===p))]),rs)+barras('Serviços mais feitos no mês',Object.entries(serv).sort((a,b)=>b[1]-a[1]),v=>v)}
+function sair(){if(confirm('Sair da conta neste aparelho?')){aba='Agenda';firebase.auth().signOut()}}
 function ajustes(){pix=$('#px').value.trim();FIREBASE?db.doc('private/config').set({pix}).catch(()=>alert('Chave Pix não salva. Confira as regras.')):ls('pix',pix);cfg.zap=$('#z').value;cfg.abre=+$('#ab').value;cfg.fecha=+$('#fe').value;cfg.servicos.forEach((s,i)=>{s.p=+$('#v'+i).value;s.d=+$('#t'+i).value});salvaCfg().then(()=>alert('Ajustes salvos.'))}
 const inicia=()=>load().then(tela).catch(()=>m.innerHTML='<p>Não foi possível carregar. Verifique a internet e as regras do Firebase.</p>');
 window.onhashchange=()=>location.reload();
